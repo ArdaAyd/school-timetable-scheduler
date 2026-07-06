@@ -1,0 +1,46 @@
+[project]
+name = "scheduler"
+version = "0.1.0"
+description = "Okul ders programi otomatik olusturma sistemi (school timetabling PoC)"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "sqlalchemy>=2.0",
+    "alembic>=1.14",
+    "psycopg[binary]>=3.2",
+]
+
+# Dev-only bagimliliklar (PEP 735). `uv sync` bunlari da kurar; prod imajinda haric tutulur.
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "hypothesis>=6.115",
+    "httpx>=0.28",        # FastAPI TestClient icin gerekli
+    "ruff>=0.8",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+# src-layout: paket src/scheduler altinda. Bu, "installed package" gibi davranmayi
+# ve testlerin gercek import yoluyla calismasini saglar.
+[tool.hatch.build.targets.wheel]
+packages = ["src/scheduler"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+# E/F: pycodestyle+pyflakes, I: isort, UP: pyupgrade, B: bugbear, SIM: simplify, C4: comprehensions
+select = ["E", "F", "I", "UP", "B", "SIM", "C4"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
