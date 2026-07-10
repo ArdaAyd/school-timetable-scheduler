@@ -17,6 +17,11 @@ Her yeni oturumda en son girdiyi oku.
 - Proje iskeleti kuruldu (uv, src-layout paket `scheduler`, FastAPI + /health, katman
   klasörleri, core/config+db, Dockerfile, docker-compose, GitHub Actions CI, pre-commit,
   .gitignore). Doğrulama: ruff + pytest yeşil, `uv.lock` üretildi.
+- Bootstrap main'e commit'lendi + push (repo: ArdaAyd/school-timetable-scheduler).
+- 9 Sprint 1 issue'su GitHub'da açıldı + etiketler (#1 bootstrap kapatıldı).
+- #2 Alembic kurulumu: `env.py` → `Base.metadata` + `settings.database_url`, ruff
+  post-write hook, boş baseline. Offline `upgrade head --sql` ile doğrulandı.
+  Branch `feat/alembic-setup` + PR #10 (`Closes #2`).
 
 **Öğrenilen**
 - Requirement analizinde örnek çıktı ≠ kural; çelişki varsa kural otorite (ya da karar iste).
@@ -25,6 +30,7 @@ Her yeni oturumda en son girdiyi oku.
 - "Tek öğretmen/sınıf-ders" + "24 saat" → minimum ~66 öğretmen fizibilite tabanı.
 
 **Sonraki hedef**
-- Sprint 1 issue'larını GitHub'a aç (aşağıdaki liste).
-- İlk kod işi: Alembic kurulumu + ORM modelleri (ADR-0003) + seed data.
-- İlk feature branch + ilk commit akışını başlat (main'e direkt commit yok).
+- PR #10'u (Alembic) gözden geçir + merge et → #2 kapanır.
+- #3: ORM modelleri (ADR-0003) — ilk 1-2 varlığı örnek olarak birlikte, gerisini Arda;
+  sonra `--autogenerate` migration.
+- Docker daemon açıkken online `alembic upgrade head` doğrulaması (compose Postgres).
