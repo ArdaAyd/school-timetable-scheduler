@@ -47,13 +47,16 @@ Her yeni oturumda en son girdiyi oku.
 - `Base.metadata`'ya naming convention eklendi (stabil kısıt isimleri).
 - Docker Postgres ayağa kaldırıldı; `--autogenerate` ile migration `ec4ec2857b7a`
   üretildi, `upgrade head` ile uygulandı → 8 tablo DB'de doğrulandı (`\d` ile kısıtlar teyit).
-- Branch `feat/orm-models` + PR (`Closes #3`).
+- Branch `feat/orm-models` + PR #11 (`Closes #3`) merge edildi.
+- #4 seed script (`seed.py`, idempotent): 2 kademe, 9 ders, 16 müfredat, 36 sınıf,
+  **66 öğretmen** DB'ye yüklendi; branş/kademe dağılımı psql ile doğrulandı. PR (`Closes #4`).
 
 **Öğrenilen**
 - `--autogenerate` veritabanının head'de olmasını şart koşar (önce baseline upgrade).
+- Öğretmen sayısı = ceil(sınıf / (24 // haftalık_saat)) — 66 fizibilite tabanı koda döküldü.
 - `upgrade` tabloları bağımlılık sırasıyla yaratır; `downgrade` ters sırayla siler.
 - Postgres enum tipleri `drop_table` ile otomatik silinmez (downgrade tuzağı).
 
 **Sonraki hedef**
-- #4 seed data (fizibil veri seti, ≥66 öğretmen) ya da #5 Teacher CRUD.
-- CRUD'a başlarken repository → service → router kalıbını birlikte kurmak.
+- #5 Teacher CRUD: ilk dikey dilim (repository → service → router); ilk örneği Claude yazıp açıklar.
+- CRUD testleri için CI'a Postgres service eklemek gerekecek (şu an testler DB'siz).
