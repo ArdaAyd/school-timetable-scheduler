@@ -34,3 +34,26 @@ Her yeni oturumda en son girdiyi oku.
 - #3: ORM modelleri (ADR-0003) — ilk 1-2 varlığı örnek olarak birlikte, gerisini Arda;
   sonra `--autogenerate` migration.
 - Docker daemon açıkken online `alembic upgrade head` doğrulaması (compose Postgres).
+
+---
+
+## 2026-07-23 — Sprint 1, Gün ~2 (2 hafta ara)
+
+**Yapılan**
+- PR #10 merge edildi → #2 kapandı; Alembic artık `main`'de.
+- #3: 7 ORM modeli yazıldı (ADR-0003) — SQLAlchemy 2.0 (`Mapped`/`mapped_column`),
+  `Subject.kind` & `Schedule.status` enum, `Teacher.grade_group_id` nullable,
+  `ScheduleEntry`'de `class_slot`/`teacher_slot` UNIQUE + gün/saat CHECK.
+- `Base.metadata`'ya naming convention eklendi (stabil kısıt isimleri).
+- Docker Postgres ayağa kaldırıldı; `--autogenerate` ile migration `ec4ec2857b7a`
+  üretildi, `upgrade head` ile uygulandı → 8 tablo DB'de doğrulandı (`\d` ile kısıtlar teyit).
+- Branch `feat/orm-models` + PR (`Closes #3`).
+
+**Öğrenilen**
+- `--autogenerate` veritabanının head'de olmasını şart koşar (önce baseline upgrade).
+- `upgrade` tabloları bağımlılık sırasıyla yaratır; `downgrade` ters sırayla siler.
+- Postgres enum tipleri `drop_table` ile otomatik silinmez (downgrade tuzağı).
+
+**Sonraki hedef**
+- #4 seed data (fizibil veri seti, ≥66 öğretmen) ya da #5 Teacher CRUD.
+- CRUD'a başlarken repository → service → router kalıbını birlikte kurmak.
