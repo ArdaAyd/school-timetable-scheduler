@@ -8,7 +8,7 @@ algorithm in `engine`.
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from scheduler.api import school_classes, subjects, teachers
+from scheduler.api import curriculum, school_classes, subjects, teachers
 from scheduler.core.config import settings
 from scheduler.services.errors import BusinessRuleError, ConflictError, NotFoundError
 
@@ -16,6 +16,7 @@ app = FastAPI(title=settings.app_name)
 app.include_router(teachers.router)
 app.include_router(school_classes.router)
 app.include_router(subjects.router)
+app.include_router(curriculum.router)
 
 
 @app.exception_handler(NotFoundError)
