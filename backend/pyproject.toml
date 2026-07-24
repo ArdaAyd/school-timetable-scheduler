@@ -47,4 +47,9 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Path", "f
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra --strict-markers"
+addopts = "-ra --strict-markers --cov=scheduler --cov-report=term-missing"
+
+[tool.coverage.report]
+# CI fails if coverage regresses below this.
+fail_under = 95
+show_missing = true
