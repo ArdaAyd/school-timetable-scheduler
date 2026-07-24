@@ -49,7 +49,10 @@ Her yeni oturumda en son girdiyi oku.
   üretildi, `upgrade head` ile uygulandı → 8 tablo DB'de doğrulandı (`\d` ile kısıtlar teyit).
 - Branch `feat/orm-models` + PR #11 (`Closes #3`) merge edildi.
 - #4 seed script (`seed.py`, idempotent): 2 kademe, 9 ders, 16 müfredat, 36 sınıf,
-  **66 öğretmen** DB'ye yüklendi; branş/kademe dağılımı psql ile doğrulandı. PR (`Closes #4`).
+  **66 öğretmen** DB'ye yüklendi; branş/kademe dağılımı psql ile doğrulandı. PR #12 (`Closes #4`) merge.
+- #5 Teacher CRUD: katmanlı dikey dilim (schema → router → service → repository + hata
+  yönetimi), K3 validasyonu serviste. 10 test (transactional izolasyon), CI'a Postgres
+  service + `alembic upgrade head` eklendi. Branch `feat/teacher-crud` + PR (`Closes #5`).
 
 **Öğrenilen**
 - `--autogenerate` veritabanının head'de olmasını şart koşar (önce baseline upgrade).
@@ -58,5 +61,7 @@ Her yeni oturumda en son girdiyi oku.
 - Postgres enum tipleri `drop_table` ile otomatik silinmez (downgrade tuzağı).
 
 **Sonraki hedef**
-- #5 Teacher CRUD: ilk dikey dilim (repository → service → router); ilk örneği Claude yazıp açıklar.
-- CRUD testleri için CI'a Postgres service eklemek gerekecek (şu an testler DB'siz).
+- #6 Subject + Curriculum CRUD ve #7 SchoolClass CRUD — **Arda yazar**, Claude review
+  (Teacher CRUD'daki schema→router→service→repository kalıbını tekrarla).
+- #8 test kapsamını genişlet, #9 README.
+- Not: DB'li testler için Docker açık olmalı (kapanırsa OperationalError).
