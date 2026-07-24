@@ -11,6 +11,26 @@ jobs:
     defaults:
       run:
         working-directory: backend
+
+    # Ephemeral Postgres for the DB-backed tests, reachable at localhost:5432.
+    services:
+      db:
+        image: postgres:16
+        env:
+          POSTGRES_USER: scheduler
+          POSTGRES_PASSWORD: scheduler
+          POSTGRES_DB: scheduler
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U scheduler"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql+psycopg://scheduler:scheduler@localhost:5432/scheduler
+
     steps:
       - uses: actions/checkout@v4
 
@@ -30,6 +50,9 @@ jobs:
 
       - name: Format check (ruff)
         run: uv run ruff format --check .
+
+      - name: Apply migrations
+        run: uv run alembic upgrade head
 
       - name: Tests
         run: uv run pytest
