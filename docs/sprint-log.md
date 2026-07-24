@@ -55,7 +55,10 @@ Her yeni oturumda en son girdiyi oku.
   service + `alembic upgrade head` eklendi. PR #13 (`Closes #5`) merge.
 - #7 SchoolClass CRUD: aynı kalıp + yeni **409 Conflict** (benzersizlik), 400 validasyon.
   conftest **ayrı test DB'sine** (`scheduler_test`, create_all, seed'siz) geçirildi →
-  18 test yeşil. Branch `feat/school-class-crud` + PR (`Closes #7`).
+  18 test yeşil. PR #14 (`Closes #7`) merge.
+- #6 Subject + Curriculum CRUD: Subject (isim unique → 409, kind enum → 422);
+  Curriculum'da **cross-row kural** (kademe toplamı ≤ 40, `SUM` ile serviste).
+  33 test yeşil. Branch `feat/subject-curriculum-crud` + PR (`Closes #6`).
 
 **Öğrenilen**
 - `--autogenerate` veritabanının head'de olmasını şart koşar (önce baseline upgrade).
@@ -64,8 +67,9 @@ Her yeni oturumda en son girdiyi oku.
 - Postgres enum tipleri `drop_table` ile otomatik silinmez (downgrade tuzağı).
 
 **Sonraki hedef**
-- #6 Subject + Curriculum CRUD — Claude yapıp açıklar (Arda'nın isteğiyle: amaç anlamak).
-  Zor iş kuralları (kademe başına toplam=40; Hayat Bilgisi sadece İlkokul, Fen sadece
-  Orta+Lise) birlikte tasarlanacak.
-- #8 test kapsamını genişlet, #9 README.
+- #9 README (local dev: uv, compose, migration, seed) ve #8 test kapsamı (coverage raporu).
+- Sonra **Sprint 2 / engine**: önce `validator`, sonra naive backtracking. Engine kodunu
+  ARDA yazar (CLAUDE.md §6 kural 1) — Claude konsept anlatır + review eder.
+- Tasarım notu: "kademe toplamı tam 40" bir *tamamlanmışlık* kontrolü olarak program
+  üretimi öncesine bırakıldı; insert'te sadece "≤ 40" korunuyor.
 - Not: DB'li testler için Docker açık olmalı (kapanırsa OperationalError).
