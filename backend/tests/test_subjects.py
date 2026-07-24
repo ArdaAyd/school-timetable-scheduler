@@ -1,0 +1,41 @@
+"""Tests for the Subject CRUD API (US-A2)."""
+
+
+def test_create_subject(client):
+    response = client.post("/subjects", json={"name": "Fizik", "kind": "CORE"})
+
+    assert response.status_code == 201
+    assert response.json()["kind"] == "CORE"
+
+
+def test_duplicate_name_conflicts(client):
+    client.post("/subjects", json={"name": "Fizik", "kind": "CORE"})
+
+    response = client.post("/subjects", json={"name": "Fizik", "kind": "FREE"})
+
+    assert response.status_code == 409
+
+
+def test_invalid_kind_rejected(client):
+    # Schema-level validation (Pydantic) -> 422, not our business 400.
+    assert client.post("/subjects", json={"name": "X", "kind": "BOGUS"}).status_code == 422
+
+
+def test_get_missing_returns_404(client):
+    assert client.get("/subjects/999999").status_code == 404
+
+
+def test_update_kind(client):
+    subject_id = client.post("/subjects", json={"name": "Fizik", "kind": "CORE"}).json()["id"]
+
+    response = client.patch(f"/subjects/{subject_id}", json={"kind": "FREE"})
+
+    assert response.status_code == 200
+    assert response.json()["kind"] == "FREE"
+
+
+def test_delete_subject(client):
+    subject_id = client.post("/subjects", json={"name": "Fizik", "kind": "CORE"}).json()["id"]
+
+    assert client.delete(f"/subjects/{subject_id}").status_code == 204
+    assert client.get(f"/subjects/{subject_id}").status_code == 404
