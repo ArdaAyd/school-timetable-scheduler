@@ -52,7 +52,10 @@ Her yeni oturumda en son girdiyi oku.
   **66 öğretmen** DB'ye yüklendi; branş/kademe dağılımı psql ile doğrulandı. PR #12 (`Closes #4`) merge.
 - #5 Teacher CRUD: katmanlı dikey dilim (schema → router → service → repository + hata
   yönetimi), K3 validasyonu serviste. 10 test (transactional izolasyon), CI'a Postgres
-  service + `alembic upgrade head` eklendi. Branch `feat/teacher-crud` + PR (`Closes #5`).
+  service + `alembic upgrade head` eklendi. PR #13 (`Closes #5`) merge.
+- #7 SchoolClass CRUD: aynı kalıp + yeni **409 Conflict** (benzersizlik), 400 validasyon.
+  conftest **ayrı test DB'sine** (`scheduler_test`, create_all, seed'siz) geçirildi →
+  18 test yeşil. Branch `feat/school-class-crud` + PR (`Closes #7`).
 
 **Öğrenilen**
 - `--autogenerate` veritabanının head'de olmasını şart koşar (önce baseline upgrade).
@@ -61,7 +64,8 @@ Her yeni oturumda en son girdiyi oku.
 - Postgres enum tipleri `drop_table` ile otomatik silinmez (downgrade tuzağı).
 
 **Sonraki hedef**
-- #6 Subject + Curriculum CRUD ve #7 SchoolClass CRUD — **Arda yazar**, Claude review
-  (Teacher CRUD'daki schema→router→service→repository kalıbını tekrarla).
+- #6 Subject + Curriculum CRUD — Claude yapıp açıklar (Arda'nın isteğiyle: amaç anlamak).
+  Zor iş kuralları (kademe başına toplam=40; Hayat Bilgisi sadece İlkokul, Fen sadece
+  Orta+Lise) birlikte tasarlanacak.
 - #8 test kapsamını genişlet, #9 README.
 - Not: DB'li testler için Docker açık olmalı (kapanırsa OperationalError).

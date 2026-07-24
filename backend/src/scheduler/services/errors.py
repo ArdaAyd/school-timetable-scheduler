@@ -15,3 +15,7 @@ class NotFoundError(ServiceError):
 
 class BusinessRuleError(ServiceError):
     """Input violates a business rule (maps to HTTP 400)."""
+
+
+class ConflictError(ServiceError):
+    """Input conflicts with existing data, e.g. a uniqueness clash (maps to HTTP 409)."""
