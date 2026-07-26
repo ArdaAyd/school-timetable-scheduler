@@ -40,3 +40,23 @@ def check_class_clashes(solution: Solution) -> list[Violation]:
 def check_teacher_clashes(solution: Solution) -> list[Violation]:
     """C5: a teacher teaches at most one class per slot."""
     return _slot_clashes(solution.placements, lambda p: p.teacher_id, "C5", "teacher")
+
+
+def check_daily_subject_limit(solution: Solution) -> list[Violation]:
+    """C9: a class gets at most one block of a given subject per day.
+
+    Same "group, count, flag > 1" pattern as the clash checks — but we group by the
+    *day* (`slot.day`), not the whole slot: two blocks of the same subject on the same
+    day are a violation even though they sit in different slots.
+    """
+    per_day = Counter(
+        (p.class_id, p.subject_id, p.slot.day) for p in solution.placements
+    )
+    return [
+        Violation(
+            "C9",
+            f"class {class_id} has {count} blocks of subject {subject_id} on day {day}",
+        )
+        for (class_id, subject_id, day), count in per_day.items()
+        if count > 1
+    ]
