@@ -1,8 +1,9 @@
 """Tests for the engine validator (pure functions, no DB)."""
 
-from scheduler.engine.types import Placement, Slot, Solution
+from scheduler.engine.types import Course, Placement, Problem, SchoolClass, Slot, Solution
 from scheduler.engine.validator import (
     check_class_clashes,
+    check_curriculum_hours,
     check_daily_subject_limit,
     check_teacher_clashes,
 )
@@ -54,3 +55,28 @@ def test_same_subject_different_days_ok():
 def test_different_classes_same_subject_same_day_ok():
     sol = Solution((_p(1, 10, 100, 0, 0), _p(2, 10, 101, 0, 2)))
     assert check_daily_subject_limit(sol) == []
+
+
+def _problem(*classes: SchoolClass) -> Problem:
+    return Problem(classes=classes, teachers=())
+
+
+def test_curriculum_hours_satisfied():
+    problem = _problem(SchoolClass(1, 1, (Course(10, 2),)))  # needs 2 blocks of subject 10
+    sol = Solution((_p(1, 10, 100, 0, 0), _p(1, 10, 100, 1, 0)))
+    assert check_curriculum_hours(problem, sol) == []
+
+
+def test_curriculum_hours_short_by_one():
+    problem = _problem(SchoolClass(1, 1, (Course(10, 2),)))
+    sol = Solution((_p(1, 10, 100, 0, 0),))  # only 1 of the 2 required blocks
+    violations = check_curriculum_hours(problem, sol)
+    assert len(violations) == 1
+    assert violations[0].code == "C2"
+
+
+def test_curriculum_rejects_unknown_subject():
+    problem = _problem(SchoolClass(1, 1, (Course(10, 2),)))
+    sol = Solution((_p(1, 10, 100, 0, 0), _p(1, 10, 100, 1, 0), _p(1, 99, 100, 2, 0)))
+    violations = check_curriculum_hours(problem, sol)
+    assert any(v.code == "C2" for v in violations)
