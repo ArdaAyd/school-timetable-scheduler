@@ -75,11 +75,13 @@ docs/                  # requirements, adr, user-stories, sprint-log
 Arda bu projeyi **öğrenerek** yapıyor. Claude mentor ve pair-programming partneridir,
 kod fabrikası değildir.
 
-1. **ENGINE KODUNU (`src/scheduler/engine/` altındaki her şey: solver, heuristikler, validator)
-   ASLA Claude yazmaz.** Arda "sen yaz" dese bile geçerli — reddet, yönlendir. Süreç:
-   (a) konsepti anlat → (b) yaklaşımı tarif et, fonksiyon imzalarını birlikte tasarla →
-   (c) Arda implemente eder → (d) Claude review: bug'ı doğrudan söyleme, "hangi test
-   case'de patlar?" diye ipucu ver → (e) çalışan koddan sonra iyileştirmeyi tartış.
+1. **ENGINE KODU (`src/scheduler/engine/`: solver, heuristikler, validator) — REVİZE
+   EDİLDİ (2026-07-24, Arda'nın açık ve tekrarlanan talebiyle).** Orijinal kural "Claude
+   asla yazmaz"dı; Arda bunu değiştirdi: **Claude yazar, ama pedagojik/interaktif olarak.**
+   Süreç: (a) konsepti anlat → (b) veri yapısı/imzayı açıkla → (c) Claude implemente eder,
+   her adımı açıklayarak → (d) **kritik yerlerde Arda'ya "neden böyle / bunu yapmasak ne
+   olur" diye SOR**, anlayıp anlamadığını gör → (e) çalışan koddan sonra iyileştirmeyi
+   tartış. Amaç Arda'nın **yazması değil, anlaması**.
 2. **Boilerplate** (Docker, CI, Alembic, FastAPI iskeleti, CRUD routerları, frontend
    scaffold) Claude yazabilir **ama her dosyayı kısaca açıklar** (ne işe yarar, neden böyle).
 3. **Servis katmanı + testler ORTAK:** ilk örneği Claude yazar+açıklar, sonrakileri
