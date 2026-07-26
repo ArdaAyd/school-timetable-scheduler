@@ -1,11 +1,25 @@
 """Tests for the engine validator (pure functions, no DB)."""
 
-from scheduler.engine.types import Course, Placement, Problem, SchoolClass, Slot, Solution
+from scheduler.engine.types import (
+    Course,
+    Placement,
+    Problem,
+    SchoolClass,
+    Slot,
+    Solution,
+    Teacher,
+)
 from scheduler.engine.validator import (
     check_class_clashes,
     check_curriculum_hours,
     check_daily_subject_limit,
+    check_full_week,
+    check_single_teacher_per_course,
     check_teacher_clashes,
+    check_teacher_kademe,
+    check_teacher_load,
+    check_teacher_subject,
+    validate,
 )
 
 
@@ -80,3 +94,71 @@ def test_curriculum_rejects_unknown_subject():
     sol = Solution((_p(1, 10, 100, 0, 0), _p(1, 10, 100, 1, 0), _p(1, 99, 100, 2, 0)))
     violations = check_curriculum_hours(problem, sol)
     assert any(v.code == "C2" for v in violations)
+
+
+def _teacher(tid: int, subject_id: int, grade_group_id: int | None = None, max_blocks: int = 12):
+    return Teacher(tid, subject_id, grade_group_id, max_blocks)
+
+
+def test_c3_two_teachers_for_one_course():
+    # same class + subject, two different teachers -> C3
+    sol = Solution((_p(1, 10, 100, 0, 0), _p(1, 10, 101, 1, 0)))
+    violations = check_single_teacher_per_course(sol)
+    assert len(violations) == 1
+    assert violations[0].code == "C3"
+
+
+def test_c6_teacher_over_capacity():
+    problem = Problem(classes=(), teachers=(_teacher(100, 10, max_blocks=1),))
+    sol = Solution((_p(1, 10, 100, 0, 0), _p(2, 10, 100, 1, 0)))  # 2 blocks, cap 1
+    violations = check_teacher_load(problem, sol)
+    assert len(violations) == 1
+    assert violations[0].code == "C6"
+
+
+def test_c7_teacher_wrong_subject():
+    problem = Problem(classes=(), teachers=(_teacher(100, 10),))  # teaches subject 10
+    sol = Solution((_p(1, 99, 100, 0, 0),))  # but placed on subject 99
+    violations = check_teacher_subject(problem, sol)
+    assert len(violations) == 1
+    assert violations[0].code == "C7"
+
+
+def test_c7_unknown_teacher():
+    problem = Problem(classes=(), teachers=())  # no teachers defined
+    sol = Solution((_p(1, 10, 999, 0, 0),))  # references teacher 999
+    violations = check_teacher_subject(problem, sol)
+    assert len(violations) == 1
+    assert violations[0].code == "C7"
+
+
+def test_c8_core_teacher_wrong_kademe():
+    problem = Problem(
+        classes=(SchoolClass(1, 2, ()),),  # class in kademe 2
+        teachers=(_teacher(100, 10, grade_group_id=1),),  # teacher locked to kademe 1
+    )
+    sol = Solution((_p(1, 10, 100, 0, 0),))
+    violations = check_teacher_kademe(problem, sol)
+    assert len(violations) == 1
+    assert violations[0].code == "C8"
+
+
+def test_c8_free_teacher_any_kademe_ok():
+    problem = Problem(
+        classes=(SchoolClass(1, 2, ()),),
+        teachers=(_teacher(100, 10, grade_group_id=None),),  # FREE -> any kademe
+    )
+    sol = Solution((_p(1, 10, 100, 0, 0),))
+    assert check_teacher_kademe(problem, sol) == []
+
+
+def test_c1_class_not_full():
+    problem = Problem(classes=(SchoolClass(1, 1, ()),), teachers=())
+    sol = Solution((_p(1, 10, 100, 0, 0),))  # 1 block, expected 20
+    violations = check_full_week(problem, sol)
+    assert len(violations) == 1
+    assert violations[0].code == "C1"
+
+
+def test_validate_empty_is_valid():
+    assert validate(Problem(classes=(), teachers=()), Solution(())) == []
