@@ -1,11 +1,14 @@
-"""Naive backtracking solver (see ADR-0004, ADR-0002).
+"""Backtracking solver (see ADR-0004, ADR-0002).
 
-Places the timetable one 2-hour block at a time. After each placement it checks the
-rules *incrementally* (cheap set lookups) and prunes dead ends; when a block has no
-valid option it backtracks — undoes the last placement — and tries another. Complete
-(finds a solution if one exists) but potentially slow; heuristics come later.
+Places the timetable one 2-hour block at a time, in curriculum order (high-block
+subjects like Türkçe/Matematik first, which is the tight packing order). Two value-
+ordering heuristics keep the search shallow:
+  * teachers are tried least-loaded first, so the (exactly-sized) teacher pool spreads
+    evenly instead of exhausting one teacher and forcing cross-class backtracking;
+  * incremental checks (C3-C9) + prune + backtrack, same core as before.
 """
 
+import random
 from dataclasses import dataclass, field
 
 from scheduler.engine.types import (
@@ -19,14 +22,20 @@ from scheduler.engine.types import (
     Teacher,
 )
 
-# The fixed 5 x 4 grid of block-slots the solver chooses from.
 ALL_SLOTS = tuple(Slot(day, block) for day in range(DAYS) for block in range(BLOCKS_PER_DAY))
+
+
+class _BudgetExceeded(Exception):
+    """Raised when one attempt burns through its node budget, triggering a restart."""
 
 
 @dataclass
 class _State:
     """Mutable bookkeeping carried through the recursion and undone on backtrack."""
 
+    rng: random.Random
+    budget: int
+    nodes: int = 0
     placements: list[Placement] = field(default_factory=list)
     class_slots: dict[int, set[Slot]] = field(default_factory=dict)  # C4
     teacher_slots: dict[int, set[Slot]] = field(default_factory=dict)  # C5
@@ -35,14 +44,23 @@ class _State:
     teacher_load: dict[int, int] = field(default_factory=dict)  # C6
 
 
-def solve(problem: Problem) -> Solution | None:
-    """Return a valid timetable, or None if the problem is infeasible."""
+def solve(problem: Problem, restarts: int = 60, budget: int = 60_000) -> Solution | None:
+    """Return a valid timetable, or None if the problem is infeasible.
+
+    Randomized restarts: each attempt keeps the heuristics but breaks ties randomly;
+    if it burns through `budget` search nodes, we restart with a fresh random seed.
+    """
     demands = _demands(problem)
     classes = {c.id: c for c in problem.classes}
     teachers = {t.id: t for t in problem.teachers}
-    state = _State()
-    if _backtrack(0, demands, problem, classes, teachers, state):
-        return Solution(tuple(state.placements))
+    for attempt in range(restarts):
+        state = _State(rng=random.Random(attempt), budget=budget)
+        try:
+            if _backtrack(0, demands, problem, classes, teachers, state):
+                return Solution(tuple(state.placements))
+            return None  # search finished without hitting the budget -> truly infeasible
+        except _BudgetExceeded:
+            continue  # unlucky ordering -> try again with a new seed
     return None
 
 
@@ -74,24 +92,35 @@ def _backtrack(
     state: _State,
 ) -> bool:
     if index == len(demands):
-        return True  # base case: every block placed -> valid solution found
+        return True  # every block placed -> valid solution
+
+    state.nodes += 1
+    if state.nodes > state.budget:
+        raise _BudgetExceeded
 
     class_id, subject_id = demands[index]
-    school_class = classes[class_id]
     course = (class_id, subject_id)
 
-    # C3: once a course has a teacher, every block reuses it; otherwise try each eligible one.
-    if course in state.course_teacher:
+    if course in state.course_teacher:  # C3: reuse the course's teacher
         candidates = [teachers[state.course_teacher[course]]]
-    else:
-        candidates = _eligible_teachers(problem, subject_id, school_class.grade_group_id)
+    else:  # value ordering: least-loaded eligible teacher first, ties broken randomly
+        candidates = sorted(
+            _eligible_teachers(problem, subject_id, classes[class_id].grade_group_id),
+            key=lambda t: (state.teacher_load.get(t.id, 0), state.rng.random()),
+        )
+
+    # value ordering for slots: fill the class's emptiest day first (balanced days pack better)
+    day_fill: dict[int, int] = {}
+    for taken in state.class_slots.setdefault(class_id, set()):
+        day_fill[taken.day] = day_fill.get(taken.day, 0) + 1
+    ordered_slots = sorted(ALL_SLOTS, key=lambda s: (day_fill.get(s.day, 0), state.rng.random()))
 
     for teacher in candidates:
-        if state.teacher_load.get(teacher.id, 0) >= teacher.max_blocks:
-            continue  # C6: teacher already full
+        if state.teacher_load.get(teacher.id, 0) >= teacher.max_blocks:  # C6
+            continue
         newly_assigned = course not in state.course_teacher
 
-        for slot in ALL_SLOTS:
+        for slot in ordered_slots:
             if slot in state.class_slots.setdefault(class_id, set()):  # C4
                 continue
             if slot in state.teacher_slots.setdefault(teacher.id, set()):  # C5
@@ -99,7 +128,7 @@ def _backtrack(
             if (class_id, subject_id, slot.day) in state.class_day_subjects:  # C9
                 continue
 
-            # ---- apply the decision ----
+            # ---- apply ----
             state.placements.append(Placement(class_id, subject_id, teacher.id, slot))
             state.class_slots[class_id].add(slot)
             state.teacher_slots[teacher.id].add(slot)
@@ -111,7 +140,7 @@ def _backtrack(
             if _backtrack(index + 1, demands, problem, classes, teachers, state):
                 return True
 
-            # ---- undo (backtrack): leave state exactly as we found it ----
+            # ---- undo ----
             state.placements.pop()
             state.class_slots[class_id].discard(slot)
             state.teacher_slots[teacher.id].discard(slot)
@@ -120,4 +149,4 @@ def _backtrack(
             if newly_assigned:
                 del state.course_teacher[course]
 
-    return False  # no option worked -> signal the caller to backtrack
+    return False  # no option worked -> caller backtracks
