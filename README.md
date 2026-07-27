@@ -1,24 +1,59 @@
 # School Timetable Scheduler
 
+[![CI](https://github.com/ArdaAyd/school-timetable-scheduler/actions/workflows/ci.yml/badge.svg)](https://github.com/ArdaAyd/school-timetable-scheduler/actions/workflows/ci.yml)
+
 Automatic weekly timetable generator for a 36-class school (grades 1–12, three sections
-each). Every class needs 40 lessons per week, placed under teacher constraints (one
-branch, max 24h/week, no clashes) and placement constraints (a subject appears at most
-2 consecutive hours per day). This is a constraint satisfaction problem — solving it is
-the point of the project.
+each). Every class needs 40 lessons per week, placed under teacher constraints (single
+branch, ≤ 24 h/week, no clashes) and placement constraints (a subject sits in at most two
+consecutive hours per day). Producing a valid timetable is a constraint satisfaction
+problem, and solving it is the heart of the project.
 
-Internship PoC. Requirements, decisions and progress live in [`docs/`](docs/).
+A generated schedule for the whole school (720 two-hour blocks) is produced in about
+10 ms and independently verified to satisfy every rule.
 
-## Stack
+## Features
 
-Python 3.12 · FastAPI · PostgreSQL · SQLAlchemy 2.0 · Alembic · pytest · ruff · Docker Compose
+- Full CRUD for teachers, subjects, school classes and the curriculum
+- One-click timetable generation, persisted and served over a REST API
+- A pure, framework-independent scheduling engine (validator + backtracking solver)
+- A minimal Next.js UI: generate a schedule and browse any class's grid
+- Consistent error contract, DB-level integrity constraints, and CI
 
-Layered and decoupled: `api → services → repositories`, with a framework-independent
-`engine` package for the solver.
+## How it works
 
-## Prerequisites
+The week is modelled as 20 two-hour **block-slots** (5 days × 4 blocks). Because every
+curriculum figure is even, each class's 20 blocks map one-to-one onto the 20 slots
+(ADR-0004). The engine has two halves:
 
-- Docker (runs PostgreSQL)
-- [uv](https://docs.astral.sh/uv/) (Python package manager)
+- a **validator** that reports exactly which rules a timetable breaks — the independent
+  oracle every solver is tested against;
+- a **solver** (backtracking with value-ordering heuristics and randomized restarts,
+  ADR-0005) that assigns teachers and places blocks.
+
+## Architecture
+
+Layered and decoupled — `api → services → repositories` over the database, with a
+separate `engine` package that knows nothing about the web or the database:
+
+```
+backend/src/scheduler/
+  main.py         FastAPI app + error handlers
+  core/           settings, database session, declarative Base
+  api/            routers (thin)
+  services/       business rules, transactions, DB↔engine mapping
+  repositories/   data access
+  models/         SQLAlchemy ORM models
+  schemas/        Pydantic request/response schemas
+  engine/         scheduling core (types, validator, solver)
+  seed.py         demo dataset
+frontend/         Next.js 14 UI
+docs/             ADRs, user stories, requirements
+```
+
+## Tech stack
+
+Python 3.12 · FastAPI · PostgreSQL · SQLAlchemy 2.0 · Alembic · pytest · ruff ·
+Next.js 14 · TypeScript · Docker Compose · GitHub Actions
 
 ## Quick start
 
@@ -26,84 +61,47 @@ Layered and decoupled: `api → services → repositories`, with a framework-ind
 # 1) start PostgreSQL
 docker compose up -d --wait db
 
-# 2) install dependencies
-cd backend && uv sync --dev
-
-# 3) create the schema
+# 2) backend
+cd backend
+uv sync --dev
 uv run alembic upgrade head
-
-# 4) load a feasible dataset (2 grade groups, 9 subjects, 36 classes, 66 teachers)
-uv run python -m scheduler.seed
-
-# 5) run the API
+uv run python -m scheduler.seed          # 2 grade groups, 9 subjects, 36 classes, 66 teachers
 uv run uvicorn scheduler.main:app --reload
-```
 
-Interactive API docs: <http://localhost:8000/docs>
-
-## Frontend
-
-A minimal Next.js 14 UI: a "Program Oluştur" button and a per-class timetable grid.
-
-```bash
+# 3) frontend (separate terminal)
 cd frontend
 npm install
 npm run dev
 ```
 
-Open <http://localhost:3000> (expects the API on port 8000). Set `NEXT_PUBLIC_API_URL`
-to point elsewhere.
+- UI: <http://localhost:3000>
+- API docs (Swagger): <http://localhost:8000/docs>
 
 ## API
 
 | Resource | Notes |
 | --- | --- |
-| `/teachers` | single branch; CORE-subject teachers are locked to one grade group |
+| `/teachers` | single branch; core-subject teachers are locked to one grade band |
 | `/school-classes` | grade 1–12 × section A/B/C, unique together |
 | `/subjects` | unique name, `kind` is `CORE` or `FREE` |
-| `/curriculum-entries` | `(grade group, subject) → weekly hours`; total per group ≤ 40 |
+| `/curriculum-entries` | `(grade band, subject) → weekly hours`; band total ≤ 40 |
+| `/schedules` | `POST` to generate; `GET /{id}` and `GET /{id}/entries` to read |
 
 Error contract: `422` schema/type errors (Pydantic), `400` business-rule violations,
 `404` missing entity, `409` uniqueness conflicts.
 
-## Tests
+## Development
 
 ```bash
-cd backend && uv run pytest
+cd backend
+uv run pytest                 # tests build a disposable database from the models
+uv run ruff check . && uv run ruff format --check .
 ```
 
-Tests build their own disposable `scheduler_test` database from the models (no seed data)
-and roll back after every test, so they never touch your dev database. Docker must be
-running.
+See [`backend/README.md`](backend/README.md) for backend internals.
 
-## Lint & format
+## Documentation
 
-```bash
-cd backend && uv run ruff check . && uv run ruff format --check .
-```
-
-## Layout
-
-```
-backend/
-  src/scheduler/
-    main.py         FastAPI entrypoint + error handlers
-    core/           settings, database session, declarative Base
-    api/            routers (thin)
-    services/       business rules, transactions
-    repositories/   data access
-    models/         SQLAlchemy ORM models
-    schemas/        Pydantic request/response schemas
-    engine/         scheduling solver (Sprint 2)
-    seed.py         idempotent demo dataset
-  alembic/          migrations
-  tests/
-docs/               requirements, user stories, ADRs, sprint log
-```
-
-## Docs
-
-- [`docs/requirements/`](docs/requirements/) — original PoC brief
-- [`docs/user-stories.md`](docs/user-stories.md)
 - [`docs/adr/`](docs/adr/) — architecture decision records
-- [`docs/sprint-log.md`](docs/sprint-log.md) — day-by-day progress
+- [`docs/user-stories.md`](docs/user-stories.md)
+- [`docs/requirements/`](docs/requirements/) — the original brief
