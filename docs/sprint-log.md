@@ -118,3 +118,18 @@ Her yeni oturumda en son girdiyi oku.
 **Sonraki hedef**
 - #20 kalan: ScheduleService (solve → ScheduleEntry'lere aç → DB'ye yaz) + `POST/GET /schedules`.
 - #21 minimal frontend (grid + Oluştur).
+
+---
+
+## 2026-07-24 (devam) — #20 entegrasyon tamam
+
+**Yapılan**
+- ScheduleService: `build_problem → solve → persist` (her blok → 2 ScheduleEntry satırı,
+  gün 0-tab→1-tab, blok→periyot çifti). INFEASIBLE durumu da kaydediliyor.
+- Endpoint'ler: `POST /schedules`, `GET /schedules/{id}`, `GET /schedules/{id}/entries`.
+- 4 uçtan uca test; tam 36-sınıf üretimi → 1440 satır. Paket: **64 test, %97 coverage.**
+- Canlı demo: API'den program üretildi, 5-A grid'i gereksinimdeki örnekle birebir.
+
+**Sonraki hedef**
+- #20 PR merge. Sonra **#21 minimal frontend** (Next.js: program grid + "Oluştur" butonu).
+- Kapanış: OR-Tools kıyası (opsiyonel), deployment notu, v1.0.0.
