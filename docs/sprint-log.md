@@ -73,3 +73,25 @@ Her yeni oturumda en son girdiyi oku.
 - Tasarım notu: "kademe toplamı tam 40" bir *tamamlanmışlık* kontrolü olarak program
   üretimi öncesine bırakıldı; insert'te sadece "≤ 40" korunuyor.
 - Not: DB'li testler için Docker açık olmalı (kapanırsa OperationalError).
+
+---
+
+## 2026-07-24 — Sprint 1 kapanış + Sprint 2 başlangıç
+
+**Yapılan**
+- #8 + #9: README + seed testleri + **%95 coverage kapısı** (CI'da). → **Sprint 1 tam bitti (9/9).**
+- **Sprint 2 engine temeli:**
+  - ADR-0004: 2 saatlik blok-slot modeli (20 blok ↔ 20 yuva); C9/C10 neredeyse bedava.
+  - `engine/types.py`: saf dataclass'lar, framework-bağımsız.
+  - `engine/validator.py`: C1–C9 + `validate()`; 18 saf birim test.
+  - Çalışma modu revize (CLAUDE.md §6): engine kodunu Claude pedagojik yazıyor (Arda'nın talebiyle).
+  - PR #22 (`Closes #17, #18`) merge; CI yeşil.
+
+**Öğrenilen**
+- Blok modeli müfredat çift-saatlerinden doğuyor → arama uzayı küçük.
+- İki tür doğrulama: iç tutarlılık (yalnız Solution) vs talebe uygunluk (Problem gerekli).
+- "grupla → say → >1 ihlal" kalıbı; anahtar slot mu gün mü diye değişiyor (C4/C5 vs C9).
+
+**Sonraki hedef**
+- #19 naive backtracking solver — projenin kalbi. Konseptten başla (arama ağacı, geri sarma, MRV).
+- Sonra #20 entegrasyon (mapper + ScheduleService + POST /schedules), #21 frontend.
