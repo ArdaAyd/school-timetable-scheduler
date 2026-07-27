@@ -95,3 +95,26 @@ Her yeni oturumda en son girdiyi oku.
 **Sonraki hedef**
 - #19 naive backtracking solver — projenin kalbi. Konseptten başla (arama ağacı, geri sarma, MRV).
 - Sonra #20 entegrasyon (mapper + ScheduleService + POST /schedules), #21 frontend.
+
+---
+
+## 2026-07-24 (devam) — Solver + ölçek
+
+**Yapılan**
+- #19 naive backtracking solver yazıldı (base case, budama, apply/recurse/undo, state);
+  validator ile uçtan uca doğrulandı. PR #23 (`Closes #19`) merge.
+- #20 mapper (`build_problem`): DB → engine `Problem` (saat//2 = blok, grade → kademe).
+- **Ölçek krizi ve çözümü (ADR-0005):** naive 24 sınıfta patlıyor. MRV (yanlış metrik)
+  daha da kötüleştirdi. Doğru heuristikler (en az yüklü öğretmen + en boş gün + **rastgele
+  tie-break**) + randomized restart → **36 sınıf 0.009s'de, 720 yerleşim, 0 ihlal.**
+  Tam ölçek testi eklendi (`test_solver_scales_to_full_school`).
+
+**Öğrenilen**
+- Naive backtracking doğru ama ölçeklenmez; heuristik şart (ölçüp gördük).
+- Yanlış metrikli heuristik (MRV-by-options) zarar bile verir — metrik doğru bottleneck'i
+  ölçmeli.
+- Value ordering + rastgele tie-break, deterministik "hep slot-0" saplantısını kırar.
+
+**Sonraki hedef**
+- #20 kalan: ScheduleService (solve → ScheduleEntry'lere aç → DB'ye yaz) + `POST/GET /schedules`.
+- #21 minimal frontend (grid + Oluştur).
