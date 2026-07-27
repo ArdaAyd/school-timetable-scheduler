@@ -11,6 +11,8 @@ problem, and solving it is the heart of the project.
 A generated schedule for the whole school (720 two-hour blocks) is produced in about
 10 ms and independently verified to satisfy every rule.
 
+![A generated timetable for class 5-A](docs/screenshot.png)
+
 ## Features
 
 - Full CRUD for teachers, subjects, school classes and the curriculum
