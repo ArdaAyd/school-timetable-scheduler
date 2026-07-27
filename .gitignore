@@ -11,7 +11,7 @@ htmlcov/
 # Environment
 .env
 
-# Node / Next.js (frontend, Sprint 3)
+# Node / Next.js
 node_modules/
 .next/
 out/
@@ -20,3 +20,6 @@ out/
 .DS_Store
 .idea/
 .vscode/
+
+# Local working notes (not part of the project)
+CLAUDE.md

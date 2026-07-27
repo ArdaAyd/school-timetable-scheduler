@@ -69,6 +69,27 @@ CURRICULUM: dict[str, dict[str, int]] = {
 }
 
 
+_FIRST_NAMES = (
+    "Ahmet",
+    "Ayşe",
+    "Mehmet",
+    "Fatma",
+    "Mustafa",
+    "Zeynep",
+    "Ali",
+    "Elif",
+    "Hasan",
+    "Emine",
+    "Hüseyin",
+    "Hatice",
+)
+_LAST_NAMES = ("Yılmaz", "Kaya", "Demir", "Şahin", "Çelik", "Aydın", "Arslan", "Doğan")
+
+
+def _teacher_name(index: int) -> str:
+    return f"{_FIRST_NAMES[index % len(_FIRST_NAMES)]} {_LAST_NAMES[index // len(_FIRST_NAMES)]}"
+
+
 def teachers_needed(num_classes: int, weekly_hours: int, max_hours: int = MAX_HOURS) -> int:
     """Minimum teachers for `num_classes` classes, each taking `weekly_hours`."""
     classes_per_teacher = max_hours // weekly_hours
@@ -108,10 +129,10 @@ def seed(session) -> None:
         for subject_name, hours in entries.items():
             if SUBJECTS[subject_name] is not SubjectKind.CORE:
                 continue
-            for i in range(1, teachers_needed(classes_in_group, hours) + 1):
+            for _ in range(teachers_needed(classes_in_group, hours)):
                 teachers.append(
                     Teacher(
-                        name=f"{subject_name} {group_name} {i}",
+                        name=_teacher_name(len(teachers)),
                         subject_id=subjects[subject_name].id,
                         grade_group_id=group.id,
                         max_hours=MAX_HOURS,
@@ -123,10 +144,10 @@ def seed(session) -> None:
     for subject_name, kind in SUBJECTS.items():
         if kind is not SubjectKind.FREE:
             continue
-        for i in range(1, teachers_needed(total_classes, 2) + 1):
+        for _ in range(teachers_needed(total_classes, 2)):
             teachers.append(
                 Teacher(
-                    name=f"{subject_name} {i}",
+                    name=_teacher_name(len(teachers)),
                     subject_id=subjects[subject_name].id,
                     grade_group_id=None,
                     max_hours=MAX_HOURS,

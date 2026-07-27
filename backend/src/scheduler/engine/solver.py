@@ -1,11 +1,11 @@
-"""Backtracking solver (see ADR-0004, ADR-0002).
+"""Backtracking solver (see ADR-0004, ADR-0002, ADR-0005).
 
-Places the timetable one 2-hour block at a time, in curriculum order (high-block
-subjects like Türkçe/Matematik first, which is the tight packing order). Two value-
-ordering heuristics keep the search shallow:
-  * teachers are tried least-loaded first, so the (exactly-sized) teacher pool spreads
-    evenly instead of exhausting one teacher and forcing cross-class backtracking;
-  * incremental checks (C3-C9) + prune + backtrack, same core as before.
+Assigns teachers and places one 2-hour block at a time, checking the rules incrementally
+and pruning dead ends. Blocks are taken in curriculum order (high-block subjects such as
+Türkçe and Matematik first, the tight packing order); within that, two value-ordering
+heuristics keep the search shallow — the least-loaded eligible teacher first, so the
+exactly-sized pool spreads evenly, and the class's emptiest day first with random
+tie-breaking. If an attempt exceeds its node budget it restarts with a fresh seed.
 """
 
 import random
@@ -128,7 +128,7 @@ def _backtrack(
             if (class_id, subject_id, slot.day) in state.class_day_subjects:  # C9
                 continue
 
-            # ---- apply ----
+            # apply
             state.placements.append(Placement(class_id, subject_id, teacher.id, slot))
             state.class_slots[class_id].add(slot)
             state.teacher_slots[teacher.id].add(slot)
@@ -140,7 +140,7 @@ def _backtrack(
             if _backtrack(index + 1, demands, problem, classes, teachers, state):
                 return True
 
-            # ---- undo ----
+            # undo
             state.placements.pop()
             state.class_slots[class_id].discard(slot)
             state.teacher_slots[teacher.id].discard(slot)

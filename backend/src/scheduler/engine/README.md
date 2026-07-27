@@ -1,25 +1,22 @@
-# engine/ — Çizelgeleme Motoru
+# engine
 
-Bu paket, constraint satisfaction çözücüsünün kalbidir: **solver, heuristikler ve
-validator** burada yaşar.
+The scheduling core: pure, framework-independent constraint solving. Nothing here
+imports FastAPI or SQLAlchemy — the engine takes plain Python data structures and
+returns plain results, so it can be unit- and property-tested in isolation.
 
-## ⚠️ Çalışma modu kuralı
+## Modules
 
-Bu paketteki algoritma kodunu **Arda yazar** (bkz. `CLAUDE.md` §6, kural 1).
-Claude bu klasöre kod yazmaz; yalnızca:
-- konsept anlatır (backtracking, MRV, forward checking, …),
-- fonksiyon imzalarını birlikte tasarlar,
-- yazılan kodu review eder (bug'ı doğrudan söylemeden, "hangi test case'de patlar?" diyerek).
+- **`types.py`** — the data model: `Problem` (input), `Solution` (output), and the
+  supporting `SchoolClass`, `Course`, `Teacher`, `Placement`, `Slot`, `Violation`.
+  Time is modelled as `DAYS × BLOCKS_PER_DAY` 2-hour block-slots (see ADR-0004).
+- **`validator.py`** — `validate(problem, solution)` returns the list of rule
+  violations (empty means valid). Rules C1–C9 from ADR-0002; C10 holds by construction.
+- **`solver.py`** — `solve(problem)` returns a valid `Solution`, or `None` if the
+  instance is infeasible. Backtracking with value-ordering heuristics and randomized
+  restarts (see ADR-0005).
 
-## Tasarım ilkeleri
+## Design
 
-- **Framework bağımsız:** FastAPI / SQLAlchemy import edilmez. Girdi/çıktı saf Python
-  veri yapılarıdır (dataclass / dict / list).
-- **Ayrı test edilebilir:** `tests/engine/` altında birim + `hypothesis` ile property-based
-  testler. Ana invariant: *üretilen program hiçbir kuralı ihlal etmez*.
-
-## Planlanan modüller (Sprint 2+)
-
-- `types.py` — problem girdisi ve çözüm için veri yapıları (birlikte tasarlanacak)
-- `validator.py` — bir programın tüm kısıtlara uyup uymadığını denetler
-- `solver.py` — naive backtracking (v1), sonra heuristikler (v2)
+The validator is the independent oracle: any solver output is checked against it, so
+the two are developed and tested separately. Because the engine is decoupled from the
+web and database layers, its tests need neither a running server nor a database.
