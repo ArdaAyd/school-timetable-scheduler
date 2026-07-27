@@ -41,6 +41,19 @@ uv run uvicorn scheduler.main:app --reload
 
 Interactive API docs: <http://localhost:8000/docs>
 
+## Frontend
+
+A minimal Next.js 14 UI: a "Program Oluştur" button and a per-class timetable grid.
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open <http://localhost:3000> (expects the API on port 8000). Set `NEXT_PUBLIC_API_URL`
+to point elsewhere.
+
 ## API
 
 | Resource | Notes |
