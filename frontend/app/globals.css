@@ -211,6 +211,11 @@ table.grid td {
   color: var(--muted);
 }
 
+.hint {
+  color: var(--muted);
+  font-size: 14px;
+}
+
 .error-text {
   color: #b42318;
   font-size: 14px;

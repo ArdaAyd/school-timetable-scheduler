@@ -136,11 +136,18 @@ export default function SchoolWorkspace() {
 
       {tab === "Öğretmenler" && (
         <div className="stack">
-          <TeacherForm
-            subjects={subjects}
-            gradeGroups={gradeGroups}
-            onAdd={(body) => add(`${base}/teachers`, body)}
-          />
+          {subjects.length === 0 ? (
+            <div className="card hint">
+              Önce <strong>Dersler</strong> sekmesinden ders ekleyin — öğretmenin branşı bu
+              derslerden seçilir.
+            </div>
+          ) : (
+            <TeacherForm
+              subjects={subjects}
+              gradeGroups={gradeGroups}
+              onAdd={(body) => add(`${base}/teachers`, body)}
+            />
+          )}
           <List items={teachers} empty="Henüz öğretmen yok. Önce ders eklemelisiniz.">
             {(t) => (
               <Row key={t.id} onDelete={() => remove(`${base}/teachers/${t.id}`)}>
@@ -170,11 +177,18 @@ export default function SchoolWorkspace() {
 
       {tab === "Müfredat" && (
         <div className="stack">
-          <CurriculumForm
-            subjects={subjects}
-            gradeGroups={gradeGroups}
-            onAdd={(body) => add(`${base}/curriculum-entries`, body)}
-          />
+          {subjects.length === 0 ? (
+            <div className="card hint">
+              Önce <strong>Dersler</strong> sekmesinden ders ekleyin — müfredat bu derslerden
+              oluşur.
+            </div>
+          ) : (
+            <CurriculumForm
+              subjects={subjects}
+              gradeGroups={gradeGroups}
+              onAdd={(body) => add(`${base}/curriculum-entries`, body)}
+            />
+          )}
           <List items={curriculum} empty="Henüz müfredat yok. Önce ders eklemelisiniz.">
             {(e) => (
               <Row key={e.id} onDelete={() => remove(`${base}/curriculum-entries/${e.id}`)}>
