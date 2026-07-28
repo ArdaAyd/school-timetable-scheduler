@@ -16,6 +16,7 @@ class Teacher(Base):
     __tablename__ = "teachers"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    school_id: Mapped[int] = mapped_column(ForeignKey("schools.id"))
     name: Mapped[str] = mapped_column()
     subject_id: Mapped[int] = mapped_column(ForeignKey("subjects.id"))
     grade_group_id: Mapped[int | None] = mapped_column(ForeignKey("grade_groups.id"))

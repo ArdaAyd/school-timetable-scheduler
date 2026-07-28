@@ -1,7 +1,8 @@
-"""Map database rows into the engine's Problem.
+"""Map a school's database rows into the engine's Problem.
 
-The engine speaks blocks, the database speaks hours; this is where the two meet
-(hours // HOURS_PER_BLOCK) and where a class's grade is resolved to its grade group.
+The engine speaks blocks, the database speaks hours (blocks = hours // HOURS_PER_BLOCK),
+and a class's grade is resolved to its (global) grade group here. Only the given
+school's data is read; grade groups are shared across schools.
 """
 
 from sqlalchemy import select
@@ -13,12 +14,13 @@ from scheduler.engine.types import Teacher as EngineTeacher
 from scheduler.models import CurriculumEntry, GradeGroup, SchoolClass, Teacher
 
 
-def build_problem(session: Session) -> Problem:
+def build_problem(session: Session, school_id: int) -> Problem:
     groups = list(session.scalars(select(GradeGroup)))
 
-    # curriculum -> engine Courses, grouped by grade group
     courses_by_group: dict[int, list[Course]] = {}
-    for entry in session.scalars(select(CurriculumEntry)):
+    for entry in session.scalars(
+        select(CurriculumEntry).where(CurriculumEntry.school_id == school_id)
+    ):
         courses_by_group.setdefault(entry.grade_group_id, []).append(
             Course(subject_id=entry.subject_id, blocks=entry.weekly_hours // HOURS_PER_BLOCK)
         )
@@ -29,7 +31,7 @@ def build_problem(session: Session) -> Problem:
             grade_group_id=_group_for_grade(groups, sc.grade).id,
             courses=tuple(courses_by_group.get(_group_for_grade(groups, sc.grade).id, [])),
         )
-        for sc in session.scalars(select(SchoolClass))
+        for sc in session.scalars(select(SchoolClass).where(SchoolClass.school_id == school_id))
     )
 
     teachers = tuple(
@@ -39,7 +41,7 @@ def build_problem(session: Session) -> Problem:
             grade_group_id=t.grade_group_id,
             max_blocks=t.max_hours // HOURS_PER_BLOCK,
         )
-        for t in session.scalars(select(Teacher))
+        for t in session.scalars(select(Teacher).where(Teacher.school_id == school_id))
     )
 
     return Problem(classes=classes, teachers=teachers)

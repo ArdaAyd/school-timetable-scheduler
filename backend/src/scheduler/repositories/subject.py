@@ -1,4 +1,4 @@
-"""Data access for Subject — the only place that queries the subjects table."""
+"""Data access for Subject, scoped to a school."""
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -15,14 +15,18 @@ class SubjectRepository:
         self.session.flush()
         return subject
 
-    def get(self, subject_id: int) -> Subject | None:
-        return self.session.get(Subject, subject_id)
+    def get(self, school_id: int, subject_id: int) -> Subject | None:
+        return self.session.scalar(
+            select(Subject).where(Subject.id == subject_id, Subject.school_id == school_id)
+        )
 
-    def get_by_name(self, name: str) -> Subject | None:
-        return self.session.scalar(select(Subject).where(Subject.name == name))
+    def get_by_name(self, school_id: int, name: str) -> Subject | None:
+        return self.session.scalar(
+            select(Subject).where(Subject.school_id == school_id, Subject.name == name)
+        )
 
-    def list(self) -> list[Subject]:
-        return list(self.session.scalars(select(Subject)))
+    def list(self, school_id: int) -> list[Subject]:
+        return list(self.session.scalars(select(Subject).where(Subject.school_id == school_id)))
 
     def delete(self, subject: Subject) -> None:
         self.session.delete(subject)

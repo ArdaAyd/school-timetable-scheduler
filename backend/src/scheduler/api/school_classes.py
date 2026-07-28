@@ -1,4 +1,4 @@
-"""HTTP routes for school classes (US-A3). Thin: delegates to SchoolClassService."""
+"""HTTP routes for a school's classes (US-A3)."""
 
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
@@ -11,7 +11,7 @@ from scheduler.schemas.school_class import (
 )
 from scheduler.services.school_class import SchoolClassService
 
-router = APIRouter(prefix="/school-classes", tags=["school-classes"])
+router = APIRouter(prefix="/schools/{school_id}/school-classes", tags=["school-classes"])
 
 
 def get_service(db: Session = Depends(get_db)) -> SchoolClassService:
@@ -19,27 +19,32 @@ def get_service(db: Session = Depends(get_db)) -> SchoolClassService:
 
 
 @router.post("", response_model=SchoolClassRead, status_code=status.HTTP_201_CREATED)
-def create_class(data: SchoolClassCreate, service: SchoolClassService = Depends(get_service)):
-    return service.create(data)
+def create_class(
+    school_id: int, data: SchoolClassCreate, service: SchoolClassService = Depends(get_service)
+):
+    return service.create(school_id, data)
 
 
 @router.get("", response_model=list[SchoolClassRead])
-def list_classes(service: SchoolClassService = Depends(get_service)):
-    return service.list()
+def list_classes(school_id: int, service: SchoolClassService = Depends(get_service)):
+    return service.list(school_id)
 
 
 @router.get("/{class_id}", response_model=SchoolClassRead)
-def get_class(class_id: int, service: SchoolClassService = Depends(get_service)):
-    return service.get(class_id)
+def get_class(school_id: int, class_id: int, service: SchoolClassService = Depends(get_service)):
+    return service.get(school_id, class_id)
 
 
 @router.patch("/{class_id}", response_model=SchoolClassRead)
 def update_class(
-    class_id: int, data: SchoolClassUpdate, service: SchoolClassService = Depends(get_service)
+    school_id: int,
+    class_id: int,
+    data: SchoolClassUpdate,
+    service: SchoolClassService = Depends(get_service),
 ):
-    return service.update(class_id, data)
+    return service.update(school_id, class_id, data)
 
 
 @router.delete("/{class_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_class(class_id: int, service: SchoolClassService = Depends(get_service)):
-    service.delete(class_id)
+def delete_class(school_id: int, class_id: int, service: SchoolClassService = Depends(get_service)):
+    service.delete(school_id, class_id)

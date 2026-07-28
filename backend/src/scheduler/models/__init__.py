@@ -9,6 +9,7 @@ from scheduler.models.curriculum_entry import CurriculumEntry
 from scheduler.models.grade_group import GradeGroup
 from scheduler.models.schedule import Schedule, ScheduleStatus
 from scheduler.models.schedule_entry import ScheduleEntry
+from scheduler.models.school import School
 from scheduler.models.school_class import SchoolClass
 from scheduler.models.subject import Subject, SubjectKind
 from scheduler.models.teacher import Teacher
@@ -19,6 +20,7 @@ __all__ = [
     "Schedule",
     "ScheduleEntry",
     "ScheduleStatus",
+    "School",
     "SchoolClass",
     "Subject",
     "SubjectKind",

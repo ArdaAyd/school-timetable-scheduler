@@ -16,11 +16,14 @@ class CurriculumEntry(Base):
     __tablename__ = "curriculum_entries"
 
     id: Mapped[int] = mapped_column(primary_key=True)
+    school_id: Mapped[int] = mapped_column(ForeignKey("schools.id"))
     grade_group_id: Mapped[int] = mapped_column(ForeignKey("grade_groups.id"))
     subject_id: Mapped[int] = mapped_column(ForeignKey("subjects.id"))
     weekly_hours: Mapped[int] = mapped_column()
 
     __table_args__ = (
-        UniqueConstraint("grade_group_id", "subject_id", name="grade_group_subject"),
+        UniqueConstraint(
+            "school_id", "grade_group_id", "subject_id", name="school_grade_group_subject"
+        ),
         CheckConstraint("weekly_hours > 0", name="weekly_hours_positive"),
     )

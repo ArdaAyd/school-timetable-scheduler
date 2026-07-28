@@ -1,12 +1,11 @@
-"""Seed the database with a consistent, feasible dataset (US-A4, see ADR-0002).
+"""Seed the database with an example school (US-A4, see ADR-0002).
 
 Run:  uv run python -m scheduler.seed
-Idempotent: does nothing if the database already contains grade groups.
+Idempotent: does nothing if a school already exists.
 
-The teacher pool is *sized* here (how many teachers of each branch/kademe), not
-*assigned* to classes — assignment is the engine's job (K2). The sizing follows the
-feasibility logic from ADR-0002: a teacher covers whole classes only, capped at
-`max_hours`, so `teachers = ceil(num_classes / (max_hours // weekly_hours))`.
+Creates the global grade groups plus one fully populated school ("Örnek Okul") — its
+subjects, curriculum, 36 classes and a feasible 66-teacher pool. Schools created through
+the API start empty and are filled in by the user.
 """
 
 import math
@@ -17,6 +16,7 @@ from scheduler.core.db import SessionLocal
 from scheduler.models import (
     CurriculumEntry,
     GradeGroup,
+    School,
     SchoolClass,
     Subject,
     SubjectKind,
@@ -68,7 +68,6 @@ CURRICULUM: dict[str, dict[str, int]] = {
     },
 }
 
-
 _FIRST_NAMES = (
     "Ahmet",
     "Ayşe",
@@ -97,19 +96,27 @@ def teachers_needed(num_classes: int, weekly_hours: int, max_hours: int = MAX_HO
 
 
 def seed(session) -> None:
-    if session.scalar(select(GradeGroup).limit(1)) is not None:
+    if session.scalar(select(School).limit(1)) is not None:
         print("Database already seeded — skipping.")
         return
 
     groups = {g["name"]: GradeGroup(**g) for g in GRADE_GROUPS}
-    subjects = {name: Subject(name=name, kind=kind) for name, kind in SUBJECTS.items()}
-    session.add_all([*groups.values(), *subjects.values()])
-    session.flush()  # assign primary keys so we can reference them below
+    session.add_all(groups.values())
+    school = School(name="Örnek Okul")
+    session.add(school)
+    session.flush()  # assign ids for grade groups and the school
+
+    subjects = {
+        name: Subject(school_id=school.id, name=name, kind=kind) for name, kind in SUBJECTS.items()
+    }
+    session.add_all(subjects.values())
+    session.flush()
 
     for group_name, entries in CURRICULUM.items():
         for subject_name, hours in entries.items():
             session.add(
                 CurriculumEntry(
+                    school_id=school.id,
                     grade_group_id=groups[group_name].id,
                     subject_id=subjects[subject_name].id,
                     weekly_hours=hours,
@@ -118,7 +125,7 @@ def seed(session) -> None:
 
     for grade in range(1, 13):
         for section in SECTIONS:
-            session.add(SchoolClass(grade=grade, section=section))
+            session.add(SchoolClass(school_id=school.id, grade=grade, section=section))
 
     teachers: list[Teacher] = []
 
@@ -132,6 +139,7 @@ def seed(session) -> None:
             for _ in range(teachers_needed(classes_in_group, hours)):
                 teachers.append(
                     Teacher(
+                        school_id=school.id,
                         name=_teacher_name(len(teachers)),
                         subject_id=subjects[subject_name].id,
                         grade_group_id=group.id,
@@ -140,13 +148,13 @@ def seed(session) -> None:
                 )
 
     # FREE branches span all kademes: size once over all 36 classes (2h each).
-    total_classes = len(SECTIONS) * 12
     for subject_name, kind in SUBJECTS.items():
         if kind is not SubjectKind.FREE:
             continue
-        for _ in range(teachers_needed(total_classes, 2)):
+        for _ in range(teachers_needed(len(SECTIONS) * 12, 2)):
             teachers.append(
                 Teacher(
+                    school_id=school.id,
                     name=_teacher_name(len(teachers)),
                     subject_id=subjects[subject_name].id,
                     grade_group_id=None,
@@ -159,9 +167,8 @@ def seed(session) -> None:
 
     curriculum_count = sum(len(e) for e in CURRICULUM.values())
     print(
-        f"Seeded: {len(groups)} grade groups, {len(subjects)} subjects, "
-        f"{curriculum_count} curriculum entries, {len(SECTIONS) * 12} classes, "
-        f"{len(teachers)} teachers."
+        f"Seeded '{school.name}': {len(subjects)} subjects, {curriculum_count} curriculum "
+        f"entries, {len(SECTIONS) * 12} classes, {len(teachers)} teachers."
     )
 
 

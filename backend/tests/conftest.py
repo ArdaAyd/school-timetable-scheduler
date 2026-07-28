@@ -19,7 +19,7 @@ import scheduler.models  # noqa: F401  (register all models on Base.metadata)
 from scheduler.core.config import settings
 from scheduler.core.db import Base, get_db
 from scheduler.main import app
-from scheduler.models import GradeGroup, Subject, SubjectKind
+from scheduler.models import GradeGroup, School, Subject, SubjectKind
 
 
 def _test_url():
@@ -75,16 +75,24 @@ def client(db_session):
 
 
 @pytest.fixture
-def core_subject(db_session):
-    subject = Subject(name="TestCore", kind=SubjectKind.CORE)
+def school(db_session):
+    school = School(name="Test School")
+    db_session.add(school)
+    db_session.flush()
+    return school
+
+
+@pytest.fixture
+def core_subject(db_session, school):
+    subject = Subject(school_id=school.id, name="TestCore", kind=SubjectKind.CORE)
     db_session.add(subject)
     db_session.flush()
     return subject
 
 
 @pytest.fixture
-def free_subject(db_session):
-    subject = Subject(name="TestFree", kind=SubjectKind.FREE)
+def free_subject(db_session, school):
+    subject = Subject(school_id=school.id, name="TestFree", kind=SubjectKind.FREE)
     db_session.add(subject)
     db_session.flush()
     return subject
