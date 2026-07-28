@@ -1,11 +1,22 @@
 """Business logic for schools."""
 
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from scheduler.models import School
+from scheduler.models import (
+    CurriculumEntry,
+    Schedule,
+    ScheduleEntry,
+    School,
+    SchoolClass,
+    Subject,
+    Teacher,
+)
 from scheduler.repositories.school import SchoolRepository
 from scheduler.schemas.school import SchoolCreate
-from scheduler.services.errors import ConflictError, NotFoundError
+from scheduler.services.errors import BusinessRuleError, ConflictError, NotFoundError
+
+EXAMPLE_SCHOOL_NAME = "Örnek Okul"
 
 
 class SchoolService:
@@ -31,5 +42,24 @@ class SchoolService:
         return school
 
     def delete(self, school_id: int) -> None:
-        self.schools.delete(self.get(school_id))
+        school = self.get(school_id)
+        if school.name == EXAMPLE_SCHOOL_NAME:
+            raise BusinessRuleError("The example school cannot be deleted")
+        self._delete_children(school_id)
+        self.session.delete(school)
         self.session.commit()
+
+    def _delete_children(self, school_id: int) -> None:
+        """Remove everything the school owns, in foreign-key-safe order."""
+        schedule_ids = list(
+            self.session.scalars(select(Schedule.id).where(Schedule.school_id == school_id))
+        )
+        if schedule_ids:
+            self.session.execute(
+                delete(ScheduleEntry).where(ScheduleEntry.schedule_id.in_(schedule_ids))
+            )
+        self.session.execute(delete(Schedule).where(Schedule.school_id == school_id))
+        self.session.execute(delete(Teacher).where(Teacher.school_id == school_id))
+        self.session.execute(delete(CurriculumEntry).where(CurriculumEntry.school_id == school_id))
+        self.session.execute(delete(SchoolClass).where(SchoolClass.school_id == school_id))
+        self.session.execute(delete(Subject).where(Subject.school_id == school_id))

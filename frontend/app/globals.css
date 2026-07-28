@@ -277,17 +277,22 @@ table.grid td {
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   padding: 20px;
-  text-decoration: none;
-  color: var(--text);
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  transition: border-color 0.15s ease, transform 0.05s ease;
+  gap: 12px;
+  transition: border-color 0.15s ease;
 }
 
 .school-card:hover {
   border-color: var(--accent);
-  transform: translateY(-1px);
+}
+
+.school-card-link {
+  text-decoration: none;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .school-name {
@@ -299,6 +304,21 @@ table.grid td {
   font-size: 13px;
   color: var(--accent);
   font-weight: 500;
+}
+
+.school-delete {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 2px 0;
+}
+
+.school-delete:hover {
+  color: #b42318;
 }
 
 .tabs {

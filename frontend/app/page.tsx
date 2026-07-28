@@ -6,6 +6,8 @@ import { useEffect, useState } from "react";
 
 import { api, type School } from "@/lib/api";
 
+const EXAMPLE_SCHOOL_NAME = "Örnek Okul";
+
 export default function Home() {
   const router = useRouter();
   const [schools, setSchools] = useState<School[]>([]);
@@ -33,6 +35,19 @@ export default function Home() {
     } catch (err) {
       setError((err as Error).message);
       setCreating(false);
+    }
+  }
+
+  async function removeSchool(school: School) {
+    if (!confirm(`"${school.name}" okulunu ve tüm verilerini silmek istediğinize emin misiniz?`)) {
+      return;
+    }
+    setError(null);
+    try {
+      await api(`/schools/${school.id}`, { method: "DELETE" });
+      setSchools((prev) => prev.filter((s) => s.id !== school.id));
+    } catch (err) {
+      setError((err as Error).message);
     }
   }
 
@@ -66,10 +81,17 @@ export default function Home() {
         ) : (
           <div className="school-grid">
             {schools.map((s) => (
-              <Link key={s.id} href={`/schools/${s.id}`} className="school-card">
-                <span className="school-name">{s.name}</span>
-                <span className="school-cta">Yönet →</span>
-              </Link>
+              <div key={s.id} className="school-card">
+                <Link href={`/schools/${s.id}`} className="school-card-link">
+                  <span className="school-name">{s.name}</span>
+                  <span className="school-cta">Yönet →</span>
+                </Link>
+                {s.name !== EXAMPLE_SCHOOL_NAME && (
+                  <button className="school-delete" onClick={() => removeSchool(s)}>
+                    Sil
+                  </button>
+                )}
+              </div>
             ))}
           </div>
         )}
