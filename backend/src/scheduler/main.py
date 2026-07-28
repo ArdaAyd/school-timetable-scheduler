@@ -9,7 +9,15 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from scheduler.api import curriculum, schedules, school_classes, subjects, teachers
+from scheduler.api import (
+    curriculum,
+    grade_groups,
+    schedules,
+    school_classes,
+    schools,
+    subjects,
+    teachers,
+)
 from scheduler.core.config import settings
 from scheduler.services.errors import BusinessRuleError, ConflictError, NotFoundError
 
@@ -23,6 +31,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(schools.router)
+app.include_router(grade_groups.router)
 app.include_router(teachers.router)
 app.include_router(school_classes.router)
 app.include_router(subjects.router)

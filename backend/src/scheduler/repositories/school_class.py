@@ -1,4 +1,4 @@
-"""Data access for SchoolClass — the only place that queries the school_classes table."""
+"""Data access for SchoolClass, scoped to a school."""
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -15,16 +15,26 @@ class SchoolClassRepository:
         self.session.flush()
         return school_class
 
-    def get(self, class_id: int) -> SchoolClass | None:
-        return self.session.get(SchoolClass, class_id)
-
-    def get_by_grade_section(self, grade: int, section: str) -> SchoolClass | None:
+    def get(self, school_id: int, class_id: int) -> SchoolClass | None:
         return self.session.scalar(
-            select(SchoolClass).where(SchoolClass.grade == grade, SchoolClass.section == section)
+            select(SchoolClass).where(
+                SchoolClass.id == class_id, SchoolClass.school_id == school_id
+            )
         )
 
-    def list(self) -> list[SchoolClass]:
-        return list(self.session.scalars(select(SchoolClass)))
+    def get_by_grade_section(self, school_id: int, grade: int, section: str) -> SchoolClass | None:
+        return self.session.scalar(
+            select(SchoolClass).where(
+                SchoolClass.school_id == school_id,
+                SchoolClass.grade == grade,
+                SchoolClass.section == section,
+            )
+        )
+
+    def list(self, school_id: int) -> list[SchoolClass]:
+        return list(
+            self.session.scalars(select(SchoolClass).where(SchoolClass.school_id == school_id))
+        )
 
     def delete(self, school_class: SchoolClass) -> None:
         self.session.delete(school_class)

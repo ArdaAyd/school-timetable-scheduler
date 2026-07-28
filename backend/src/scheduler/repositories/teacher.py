@@ -1,4 +1,4 @@
-"""Data access for Teacher — the only place that queries the teachers table."""
+"""Data access for Teacher, scoped to a school."""
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -12,14 +12,16 @@ class TeacherRepository:
 
     def add(self, teacher: Teacher) -> Teacher:
         self.session.add(teacher)
-        self.session.flush()  # assign the primary key without committing yet
+        self.session.flush()
         return teacher
 
-    def get(self, teacher_id: int) -> Teacher | None:
-        return self.session.get(Teacher, teacher_id)
+    def get(self, school_id: int, teacher_id: int) -> Teacher | None:
+        return self.session.scalar(
+            select(Teacher).where(Teacher.id == teacher_id, Teacher.school_id == school_id)
+        )
 
-    def list(self) -> list[Teacher]:
-        return list(self.session.scalars(select(Teacher)))
+    def list(self, school_id: int) -> list[Teacher]:
+        return list(self.session.scalars(select(Teacher).where(Teacher.school_id == school_id)))
 
     def delete(self, teacher: Teacher) -> None:
         self.session.delete(teacher)

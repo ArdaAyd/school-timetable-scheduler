@@ -1,152 +1,101 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
-import { api, type Entry, type Schedule, type SchoolClass, type Subject, type Teacher } from "@/lib/api";
+import { api, type School } from "@/lib/api";
 
-const DAYS = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma"];
-const PERIODS = [1, 2, 3, 4, 5, 6, 7, 8];
-
-function subjectColor(id: number): React.CSSProperties {
-  const hue = (id * 47) % 360;
-  return {
-    background: `hsl(${hue} 70% 95%)`,
-    color: `hsl(${hue} 55% 32%)`,
-    borderColor: `hsl(${hue} 60% 88%)`,
-  };
-}
+const EXAMPLE_SCHOOL_NAME = "Örnek Okul";
 
 export default function Home() {
-  const [classes, setClasses] = useState<SchoolClass[]>([]);
-  const [subjects, setSubjects] = useState<Record<number, string>>({});
-  const [teachers, setTeachers] = useState<Record<number, string>>({});
-  const [schedule, setSchedule] = useState<Schedule | null>(null);
-  const [entries, setEntries] = useState<Entry[]>([]);
-  const [selectedClass, setSelectedClass] = useState<number | null>(null);
-  const [loading, setLoading] = useState(false);
+  const router = useRouter();
+  const [schools, setSchools] = useState<School[]>([]);
+  const [name, setName] = useState("");
+  const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    (async () => {
-      try {
-        const [cls, subs, teas] = await Promise.all([
-          api<SchoolClass[]>("/school-classes"),
-          api<Subject[]>("/subjects"),
-          api<Teacher[]>("/teachers"),
-        ]);
-        cls.sort((a, b) => a.grade - b.grade || a.section.localeCompare(b.section));
-        setClasses(cls);
-        setSubjects(Object.fromEntries(subs.map((s) => [s.id, s.name])));
-        setTeachers(Object.fromEntries(teas.map((t) => [t.id, t.name])));
-        if (cls.length) setSelectedClass(cls[0].id);
-      } catch {
-        setError("Backend'e ulaşılamadı — API 8000 portunda çalışıyor mu?");
-      }
-    })();
+    api<School[]>("/schools")
+      .then(setSchools)
+      .catch(() => setError("Backend'e ulaşılamadı — API 8000 portunda çalışıyor mu?"));
   }, []);
 
-  async function generate() {
-    setLoading(true);
+  async function createSchool(e: React.FormEvent) {
+    e.preventDefault();
+    if (!name.trim()) return;
+    setCreating(true);
     setError(null);
     try {
-      const created = await api<Schedule>("/schedules", { method: "POST" });
-      setSchedule(created);
-      setEntries(created.status === "OK" ? await api<Entry[]>(`/schedules/${created.id}/entries`) : []);
-    } catch {
-      setError("Program üretilemedi.");
-    } finally {
-      setLoading(false);
+      const school = await api<School>("/schools", {
+        method: "POST",
+        body: JSON.stringify({ name: name.trim() }),
+      });
+      router.push(`/schools/${school.id}`);
+    } catch (err) {
+      setError((err as Error).message);
+      setCreating(false);
     }
   }
 
-  const grid = useMemo(() => {
-    const map: Record<string, Entry> = {};
-    for (const e of entries) {
-      if (e.school_class_id === selectedClass) map[`${e.period}-${e.day}`] = e;
+  async function removeSchool(school: School) {
+    if (!confirm(`"${school.name}" okulunu ve tüm verilerini silmek istediğinize emin misiniz?`)) {
+      return;
     }
-    return map;
-  }, [entries, selectedClass]);
+    setError(null);
+    try {
+      await api(`/schools/${school.id}`, { method: "DELETE" });
+      setSchools((prev) => prev.filter((s) => s.id !== school.id));
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
 
   return (
     <main className="container">
       <header className="header">
         <h1>Ders Programı</h1>
-        <p>Otomatik haftalık okul ders programı oluşturucu</p>
+        <p>Okullarınızı yönetin ve otomatik haftalık program üretin</p>
       </header>
 
-      <section className="toolbar card">
-        <button className="btn" onClick={generate} disabled={loading}>
-          {loading ? "Oluşturuluyor…" : "Program Oluştur"}
-        </button>
-        {schedule && (
-          <span className={`badge ${schedule.status === "OK" ? "ok" : "bad"}`}>
-            {schedule.status === "OK"
-              ? `Program #${schedule.id} hazır`
-              : "Üretilemedi — öğretmen havuzu yetersiz"}
-          </span>
-        )}
-        <div className="spacer" />
-        {schedule?.status === "OK" && classes.length > 0 && (
-          <label className="select-wrap">
-            Sınıf
-            <select
-              value={selectedClass ?? ""}
-              onChange={(e) => setSelectedClass(Number(e.target.value))}
-            >
-              {classes.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.grade}-{c.section}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
+      <section className="card">
+        <h2 className="section-title">Yeni Okul</h2>
+        <form className="inline-form" onSubmit={createSchool}>
+          <input
+            className="input"
+            placeholder="Okul adı"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+          <button className="btn" disabled={creating}>
+            {creating ? "Oluşturuluyor…" : "Oluştur"}
+          </button>
+        </form>
+        {error && <p className="error-text">{error}</p>}
       </section>
 
-      {error && <div className="card error">{error}</div>}
-
-      {schedule?.status === "OK" ? (
-        <section className="card grid-card">
-          <table className="grid">
-            <thead>
-              <tr>
-                <th className="corner">Saat</th>
-                {DAYS.map((d) => (
-                  <th key={d}>{d}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {PERIODS.map((p) => (
-                <tr key={p}>
-                  <th className="period">{p}</th>
-                  {DAYS.map((_, di) => {
-                    const e = grid[`${p}-${di + 1}`];
-                    return (
-                      <td key={di}>
-                        {e && (
-                          <div className="cell" style={subjectColor(e.subject_id)}>
-                            <span className="subj">{subjects[e.subject_id]}</span>
-                            <span className="teacher">{teachers[e.teacher_id]}</span>
-                          </div>
-                        )}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      ) : (
-        !error && (
-          <section className="card empty">
-            <p>
-              Henüz program yok. <strong>Program Oluştur</strong>&apos;a basın.
-            </p>
-          </section>
-        )
-      )}
+      <section>
+        <h2 className="section-title">Kayıtlı Okullar</h2>
+        {schools.length === 0 ? (
+          <p className="muted">Henüz okul yok. Yukarıdan bir okul oluşturun.</p>
+        ) : (
+          <div className="school-grid">
+            {schools.map((s) => (
+              <div key={s.id} className="school-card">
+                <Link href={`/schools/${s.id}`} className="school-card-link">
+                  <span className="school-name">{s.name}</span>
+                  <span className="school-cta">Yönet →</span>
+                </Link>
+                {s.name !== EXAMPLE_SCHOOL_NAME && (
+                  <button className="school-delete" onClick={() => removeSchool(s)}>
+                    Sil
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
     </main>
   );
 }
