@@ -15,11 +15,12 @@ A generated schedule for the whole school (720 two-hour blocks) is produced in a
 
 ## Features
 
-- Full CRUD for teachers, subjects, school classes and the curriculum
+- **Multiple schools** — each owns its teachers, subjects, classes and curriculum
+- Full CRUD for every entity, with a consistent error contract
 - One-click timetable generation, persisted and served over a REST API
 - A pure, framework-independent scheduling engine (validator + backtracking solver)
-- A minimal Next.js UI: generate a schedule and browse any class's grid
-- Consistent error contract, DB-level integrity constraints, and CI
+- A Next.js UI: register schools, manage a school's data, and browse each class's grid
+- DB-level integrity constraints and CI
 
 ## How it works
 
@@ -81,13 +82,17 @@ npm run dev
 
 ## API
 
-| Resource | Notes |
+Everything except the global grade bands is scoped to a school.
+
+| Route | Notes |
 | --- | --- |
-| `/teachers` | single branch; core-subject teachers are locked to one grade band |
-| `/school-classes` | grade 1–12 × section A/B/C, unique together |
-| `/subjects` | unique name, `kind` is `CORE` or `FREE` |
-| `/curriculum-entries` | `(grade band, subject) → weekly hours`; band total ≤ 40 |
-| `/schedules` | `POST` to generate; `GET /{id}` and `GET /{id}/entries` to read |
+| `/schools` | the tenant — school CRUD |
+| `/grade-groups` | global grade bands (İlkokul, Orta+Lise) |
+| `/schools/{id}/subjects` | unique name per school; `kind` is `CORE` or `FREE` |
+| `/schools/{id}/school-classes` | grade 1–12 × section A/B/C |
+| `/schools/{id}/teachers` | single branch; core-subject teachers locked to one grade band |
+| `/schools/{id}/curriculum-entries` | `(grade band, subject) → weekly hours`; band total ≤ 40 |
+| `/schools/{id}/schedules` | `POST` to generate; `GET /{id}` and `/{id}/entries` to read |
 
 Error contract: `422` schema/type errors (Pydantic), `400` business-rule violations,
 `404` missing entity, `409` uniqueness conflicts.
